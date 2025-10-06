@@ -1,0 +1,692 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>English Question Builder: Sequência Guiada para Foco</title>
+    <!-- Load Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;900&display=swap" rel="stylesheet">
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        'dark-bg': '#1A1A2E',
+                        'card-bg': '#272740',
+                        'auxiliary-color': '#3B82F6', 
+                        'verb-color': '#34D399',      
+                        'subject-color': '#FBBF24',   
+                        'affirmative-color': '#EF4444', 
+                        'highlight-bg': '#1F2937',
+                        'present-color': '#10B981', 
+                        'past-color': '#F59E0B',    
+                    },
+                    keyframes: {
+                        pulse: {
+                            '0%, 100%': { opacity: 1, boxShadow: '0 0 0 0 rgba(59, 130, 246, 0.4)' },
+                            '50%': { opacity: 0.8, boxShadow: '0 0 0 4px rgba(59, 130, 246, 0)' },
+                        }
+                    },
+                    animation: {
+                        pulse: 'pulse 1.5s cubic-bezier(0.4, 0, 0.6, 1) infinite',
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        :root {
+            --dark-bg: #1A1A2E;
+            --card-bg: #272740;
+            --auxiliary-color: #3B82F6; 
+            --verb-color: #34D399; 
+            --subject-color: #FBBF24; 
+        }
+        body {
+            background-color: var(--dark-bg);
+            color: #E2E8F0;
+            font-family: 'Inter', sans-serif;
+            min-height: 10vh;
+            display: flex;
+            flex-direction: column;
+        }
+        
+        /* Custom block styling */
+        .lego-block {
+            padding: 0.75rem 1.25rem;
+            margin: 0.25rem;
+            border-radius: 0.5rem;
+            font-weight: 700;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.2);
+            transition: transform 0.1s, opacity 0.3s, box-shadow 0.3s;
+            user-select: none;
+            flex-shrink: 0;
+            border: 2px solid transparent; 
+        }
+        
+        /* Style for draggable=true blocks (ACTIVE) */
+        .lego-block[draggable="true"] {
+            cursor: grab;
+            opacity: 1; 
+            /* Added pointer for click fallback */
+            cursor: pointer !important; 
+        }
+        .lego-block[draggable="true"]:hover {
+            transform: translateY(-2px);
+            opacity: 0.9;
+        }
+        /* Style for draggable=false blocks (DISABLED) */
+        .lego-block[draggable="false"] {
+            cursor: not-allowed; 
+            opacity: 0.4; 
+        }
+
+        .auxiliary-block { background-color: var(--auxiliary-color); color: white; }
+        .subject-block { background-color: var(--subject-color); color: #1A1A2E; }
+        .verb-block { background-color: var(--verb-color); color: #1A1A2E; }
+        .rest-block { background-color: #4B5563; color: white; }
+        
+        /* Slot styling */
+        .target-slot {
+            min-width: 80px;
+            min-height: 70px; 
+            margin: 0.25rem;
+            border: 2px dashed #475569;
+            background-color: #1F2937;
+            border-radius: 0.5rem;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            transition: background-color 0.2s, border-color 0.2s;
+            position: relative;
+            padding-top: 20px;
+        }
+        .slot-label {
+            position: absolute;
+            top: 5px;
+            font-size: 0.75rem; 
+            font-weight: 700;
+            opacity: 0.7;
+            text-transform: uppercase;
+        }
+        .target-slot[data-role="aux"] .slot-label { color: var(--auxiliary-color); }
+        .target-slot[data-role="subj"] .slot-label { color: var(--subject-color); }
+        .target-slot[data-role="verb"] .slot-label { color: var(--verb-color); }
+        
+        /* Focus styles */
+        .target-slot.active {
+            border-color: var(--auxiliary-color);
+            background-color: #1F2937;
+        }
+
+        .target-slot > .lego-block {
+            margin: 0;
+            box-shadow: none;
+            cursor: default;
+        }
+        
+        .scrambled-words {
+            min-height: 100px;
+            border: 3px solid #4B5563;
+            border-radius: 0.75rem;
+            padding: 0.5rem;
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .feedback.success { background-color: #166534; color: white; }
+        .feedback.error { background-color: #991B1B; color: white; }
+
+        .pulse-active {
+            animation: pulse 1.5s cubic-bezier(0.4, 0, 0.6, 1) infinite;
+        }
+
+        @media (max-width: 640px) {
+            .hero-title { font-size: 2rem; }
+            .main-content { grid-template-columns: 1fr; }
+        }
+    </style>
+</head>
+<body class="p-4 md:p-8">
+
+    <!-- Header (No Changes) -->
+    <header class="text-center mb-10">
+        <h1 class="hero-title text-4xl md:text-5xl font-extrabold text-white mb-2">
+            LEGO DA PERGUNTA: O Método da Suitcase 🧳
+        </h1>
+        <p class="text-lg text-gray-400">
+            Foco Total! Vamos construir a sequência **bloco por bloco**, sem pressa.
+        </p>
+        <div class="mt-4 p-3 bg-red-800/50 border-l-4 border-red-400 rounded-lg inline-block mx-auto max-w-lg">
+            <p class="text-sm md:text-base font-bold text-red-300">
+                ⚠️ **REFORÇO CRÍTICO:** O uso de <span class="text-white">DO/DOES/DID</span> é **EXCLUSIVO** para frases com <span class="text-yellow-300">APENAS UM VERBO PRINCIPAL</span> (Simple Tenses). <br><br>
+                <span class="text-white bg-red-700 px-2 py-1 rounded">MUITO IMPORTANTE:</span> Se a frase já tiver um Auxiliar (ex: O **Verbo To Be** (am/is/are/was/were), <span class="text-white">HAVE, WILL, CAN</span>), este Auxiliar é que faz a Inversão, e o DO desaparece!
+            </p>
+        </div>
+    </header>
+
+    <div class="max-w-7xl mx-auto w-full grid gap-8 grid-cols-1 lg:grid-cols-3 main-content">
+
+        <!-- Left Column: Instructions (No Changes) -->
+        <div class="lg:col-span-1 space-y-8">
+            <div class="rule-card p-6 rounded-xl shadow-lg border-2 border-gray-600">
+                <p class="text-xl font-extrabold flex items-center mb-3 text-white"><span class="text-3xl font-black mr-2 text-gray-600">★</span> FÓRMULA DE OURO: A ORDEM INVERSA</p>
+                <div class="rule-box mb-4 bg-gray-900">
+                    <p class="text-sm text-gray-400 mb-2">A única ordem correta para perguntas simples:</p>
+                    <div class="flex flex-wrap items-center text-base font-bold justify-center md:justify-start">
+                        <div class="lego-block auxiliary-block">1. AUXILIAR</div>
+                        <span class="text-xl mx-1 font-black text-gray-500">→</span>
+                        <div class="lego-block subject-block">2. SUBJECT</div>
+                        <span class="text-xl mx-1 font-black text-gray-500">→</span>
+                        <div class="lego-block verb-block">3. VERBO NO INFINITIVO</div>
+                        <span class="text-xl mx-1 font-black text-gray-500">→</span>
+                        <div class="lego-block rest-block">4. RESTO?</div>
+                    </div>
+                </div>
+            </div>
+            <div class="p-6 rounded-xl shadow-lg border-2 border-green-500 bg-gray-900">
+                <h3 class="text-2xl font-extrabold text-green-400 mb-4">⭐ CHEAT SHEET: A Lei da Suitcase do Tempo</h3>
+                <p class="text-gray-300 mb-4 font-semibold">
+                    Lembre-se: o peso gramatical (<span class="peso font-extrabold">S/ED/Irregular</span>) só pode estar na <span class="text-blue-400 font-extrabold">Suitcase (Auxiliar)</span> **OU** no Verbo Principal, NUNCA nos dois.
+                </p>
+                <table class="w-full text-left border-collapse">
+                    <thead>
+                        <tr class="text-sm font-bold border-b border-gray-700">
+                            <th class="p-2 text-auxiliary-color">TENSE/AUX</th>
+                            <th class="p-2 text-subject-color">AFIRMATIVA (PESO)</th>
+                            <th class="p-2 text-verb-color">PERGUNTA (VERBO FINAL)</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr class="border-b border-gray-800 hover:bg-gray-800 transition-colors">
+                            <td class="p-2 font-bold text-lg text-present-color">DO</td>
+                            <td class="p-2 text-sm text-gray-300">Verbo é Leve (I/You/We/They).</td>
+                            <td class="p-2"><span class="text-verb-color font-bold">V-Inf.</span></td>
+                        </tr>
+                        <tr class="border-b border-gray-800 hover:bg-gray-800 transition-colors">
+                            <td class="p-2 font-bold text-lg text-present-color">DOES</td>
+                            <td class="p-2 text-sm text-gray-300">Verbo tem <span class="peso font-extrabold">'S'</span> (He/She/It).</td>
+                            <td class="p-2"><span class="text-verb-color font-bold">V-Inf.</span></td>
+                        </tr>
+                        <tr class="hover:bg-gray-800 transition-colors">
+                            <td class="p-2 font-bold text-lg text-past-color">DID</td>
+                            <td class="p-2 text-sm text-gray-300">Verbo está no <span class="peso font-extrabold">Passado</span>.</td>
+                            <td class="p-2"><span class="text-verb-color font-bold">V-Inf.</span></td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+
+            <h2 class="text-3xl font-extrabold text-white border-b pb-2 border-gray-600 mt-8">SELECIONE PARA PRATICAR:</h2>
+            <div class="rule-card p-6 rounded-xl shadow-lg present-module space-y-4">
+                <h3 class="font-bold text-xl text-present-color">PRESENTE SIMPLES: Auxiliares <span class="text-white">DO / DOES</span></h3>
+                <div id="auxiliary-selector-present" class="flex flex-wrap gap-3">
+                    <button data-aux="do" class="p-3 rounded-lg font-bold text-sm bg-gray-700 hover:bg-present-color transition-colors">DO (I/You/We/They)</button>
+                    <button data-aux="does" class="p-3 rounded-lg font-bold text-sm bg-gray-700 hover:bg-present-color transition-colors">DOES (He/She/It)</button>
+                </div>
+            </div>
+            
+            <div class="rule-card p-6 rounded-xl shadow-lg past-module space-y-4">
+                <h3 class="font-bold text-xl text-past-color">PASSADO SIMPLES: Auxiliar <span class="text-white">DID</span> (Universal)</h3>
+                <div id="auxiliary-selector-past" class="flex flex-wrap gap-3">
+                    <button data-aux="did" class="p-3 rounded-lg font-bold text-sm bg-gray-700 hover:bg-past-color transition-colors">DID (Universal)</button>
+                </div>
+            </div>
+
+        </div>
+
+        <!-- Right Column: Interactive Practice (Main Area) -->
+        <div class="lg:col-span-2" id="practice-target-area">
+            <div class="bg-card-bg p-8 rounded-xl shadow-2xl min-h-[500px]">
+                <h2 class="text-3xl font-bold text-verb-color mb-4">Área de Montagem: Foco Total</h2>
+                
+                <p class="text-lg font-semibold mb-2 mt-6">Frase Afirmativa (O Ponto de Partida):</p>
+                <div id="affirmative-sentence" class="p-4 rounded-lg text-xl font-semibold bg-gray-700 text-white mb-6">
+                    Clique em um auxiliar acima (<span class="text-present-color">DO/DOES</span> ou <span class="text-past-color">DID</span>) para começar a sequência guiada.
+                </div>
+                
+                <p class="text-lg font-semibold mb-2 mt-6">
+                    Monte a Pergunta (Passo a Passo - Slot Ativo Pulsa!): 
+                    <span class="text-yellow-400 font-bold ml-2">(NOVIDADE: Clique no bloco pulsante se o arrasto falhar!)</span>
+                </p>
+                <div id="sentence-input-area" class="sentence-input-area flex flex-wrap mb-6">
+                    <!-- Target slots will be generated here -->
+                </div>
+
+                <p class="text-lg font-semibold mb-2 mt-6">Arraste/Clique nos Blocos (Lego Misturado):</p>
+                <div id="scrambled-words" class="scrambled-words mb-6">
+                    <!-- Scrambled word blocks will be generated here -->
+                </div>
+
+                <div class="flex flex-wrap gap-4">
+                    <button id="check-button" class="px-6 py-3 bg-green-600 text-white font-bold rounded-lg shadow-md hover:bg-green-700 transition-colors disabled:opacity-50" disabled>
+                        Verificar Resposta Final
+                    </button>
+                    <button id="next-button" class="px-6 py-3 bg-auxiliary-color text-white font-bold rounded-lg shadow-md hover:bg-blue-600 transition-colors disabled:opacity-50" disabled>
+                        Próxima Pergunta
+                    </button>
+                </div>
+
+                <div id="feedback" class="feedback hidden"></div>
+                <div id="solution" class="mt-4 p-4 bg-gray-700 rounded-lg hidden">
+                    <p class="font-bold text-sm text-gray-300 mb-2">Solução Correta:</p>
+                    <p id="solution-text" class="text-xl font-bold text-verb-color"></p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <footer class="mt-10 text-center text-sm text-gray-600">
+        Pratique a estrutura: AUXILIAR + SUBJECT + VERBO NO INFINITIVO.
+    </footer>
+
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+        import { getAuth, signInAnonymously, signInWithCustomToken } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+        
+        // --- Firebase Initialization (Boilerplate) ---
+        const initializeFirebase = async (callback) => {
+            try {
+                const firebaseConfig = typeof __firebase_config !== 'undefined' ? JSON.parse(__firebase_config) : null;
+                const initialAuthToken = typeof __initial_auth_token !== 'undefined' ? __initial_auth_token : null;
+
+                if (firebaseConfig) {
+                    const app = initializeApp(firebaseConfig);
+                    const auth = getAuth(app);
+
+                    if (initialAuthToken) {
+                        await signInWithCustomToken(auth, initialAuthToken);
+                    } else {
+                        await signInAnonymously(auth);
+                    }
+                }
+            } catch (error) {
+                console.error("Firebase init error (non-critical for this app):", error);
+            }
+            if (callback) callback();
+        };
+
+        // --- APPLICATION DATA ---
+        const sentenceData = {
+            do: [
+                { statement: "You like coffee.", subj: "You", verb: "like", rest: "coffee." , aux: "Do" },
+                { statement: "They live in São Paulo.", subj: "They", verb: "live", rest: "in São Paulo.", aux: "Do" },
+                { statement: "We work late.", subj: "We", verb: "work", rest: "late.", aux: "Do" },
+            ],
+            does: [
+                { statement: "She works on Fridays.", subj: "She", verb: "works", rest: "on Fridays.", aux: "Does" },
+                { statement: "He watches TV.", subj: "He", verb: "watches", rest: "TV.", aux: "Does" },
+                { statement: "The company sells software.", subj: "The company", verb: "sells", rest: "software.", aux: "Does" },
+            ],
+            did: [
+                { statement: "We finished the report.", subj: "We", verb: "finished", rest: "the report.", aux: "Did" },
+                { statement: "He called the client.", subj: "He", verb: "called", rest: "the client.", aux: "Did" },
+                { statement: "She bought a new car.", subj: "She", verb: "bought", rest: "a new car.", aux: "Did" },
+            ]
+        };
+
+        let currentAuxiliary = null;
+        let currentQuestionIndex = -1;
+        let currentWords = []; // Array of all tokens in correct order
+        let nextSlotIndex = 0; // Tracks the next required slot
+
+        // DOM Elements
+        const affSentence = document.getElementById('affirmative-sentence');
+        const sentenceInputArea = document.getElementById('sentence-input-area');
+        const scrambledWordsDiv = document.getElementById('scrambled-words');
+        const checkButton = document.getElementById('check-button');
+        const nextButton = document.getElementById('next-button');
+        const feedbackDiv = document.getElementById('feedback');
+        const solutionDiv = document.getElementById('solution');
+        const solutionText = document.getElementById('solution-text');
+        const practiceTargetArea = document.getElementById('practice-target-area');
+        
+        const slotRoleMap = {
+            0: { role: 'aux', label: 'AUXILIAR', className: 'auxiliary-block' },
+            1: { role: 'subj', label: 'SUJEITO', className: 'subject-block' },
+            2: { role: 'verb', label: 'VERBO (INF.)', className: 'verb-block' },
+            3: { role: 'rest', label: 'RESTO', className: 'rest-block' },
+        };
+
+        // --- Core Action: Moving a block from source to target ---
+        function moveBlockToSlot(draggedBlock) {
+             const slotIndex = nextSlotIndex;
+             const targetSlot = sentenceInputArea.querySelector(`.target-slot[data-slot-index="${slotIndex}"]`);
+
+             if (!targetSlot || targetSlot.querySelector('.lego-block')) return;
+
+             // 1. Clean up visual cues
+             targetSlot.classList.remove('active', 'pulse-active', 'border-blue-300');
+             feedbackDiv.classList.add('hidden'); 
+             
+             // 2. Move block
+             draggedBlock.setAttribute('draggable', 'false'); // Disable dragging once placed
+             draggedBlock.classList.remove('pulse-active'); // Stop pulsing
+             targetSlot.appendChild(draggedBlock);
+
+             // 3. Advance state
+             nextSlotIndex++;
+             updateActiveSlot();
+             
+             // 4. Final check
+             if (nextSlotIndex >= currentWords.length) {
+                 checkButton.disabled = false;
+                 scrambledWordsDiv.innerHTML = '<p class="text-lg text-gray-400">Todos os blocos estão nos seus lugares! Verifique sua resposta final.</p>';
+             }
+        }
+        
+        // --- Drag and Drop Handlers (Kept Simple) ---
+        
+        function handleDragStart(e) {
+            const draggedBlock = e.target;
+            
+            // Allow drag if the attribute is true (relying on updateActiveSlot for control)
+            if (draggedBlock.getAttribute('draggable') === 'true') {
+                e.dataTransfer.setData('text/plain', draggedBlock.dataset.correctIndex); 
+                e.dataTransfer.effectAllowed = 'move';
+                draggedBlock.classList.add('ring-4', 'ring-blue-500', 'opacity-50'); 
+                
+                const currentActiveSlot = sentenceInputArea.querySelector(`.target-slot[data-slot-index="${nextSlotIndex}"]`);
+                if (currentActiveSlot) {
+                     currentActiveSlot.classList.remove('pulse-active');
+                }
+            } else {
+                 e.preventDefault(); // Block drag on disabled elements just in case
+            }
+        }
+
+        function handleDragEnd(e) {
+            e.target.classList.remove('ring-4', 'ring-blue-500', 'opacity-50');
+            
+            // If the drag was canceled (block is still in the scrambled area), re-pulse the target slot
+            if (e.target.parentNode === scrambledWordsDiv) {
+                const currentActiveSlot = sentenceInputArea.querySelector(`.target-slot[data-slot-index="${nextSlotIndex}"]`);
+                if (currentActiveSlot) {
+                    currentActiveSlot.classList.add('pulse-active');
+                }
+            }
+        }
+
+        function handleDragOver(e) {
+            e.preventDefault(); 
+            const slot = e.currentTarget;
+            const slotIndex = parseInt(slot.dataset.slotIndex);
+            
+            // Only allow drop if it's the current ACTIVE slot AND it's empty
+            if (slotIndex === nextSlotIndex && !slot.querySelector('.lego-block')) {
+                e.dataTransfer.dropEffect = 'move';
+                slot.classList.add('active', 'border-blue-300'); 
+            } else {
+                e.dataTransfer.dropEffect = 'none';
+                slot.classList.remove('active', 'border-blue-300');
+            }
+        }
+
+        function handleDragLeave(e) {
+            e.currentTarget.classList.remove('active', 'border-blue-300');
+        }
+
+        function handleDrop(e) {
+            e.preventDefault();
+            const slot = e.currentTarget;
+            const slotIndex = parseInt(slot.dataset.slotIndex);
+
+            // Must drop on the currently expected empty slot
+            if (slotIndex !== nextSlotIndex || slot.querySelector('.lego-block')) {
+                 slot.classList.add('pulse-active'); 
+                 return;
+            } 
+
+            const draggedIndex = e.dataTransfer.getData('text/plain');
+            const draggedBlock = scrambledWordsDiv.querySelector(`.lego-block[data-correct-index='${draggedIndex}']`);
+            
+            if (draggedBlock) {
+                moveBlockToSlot(draggedBlock);
+            }
+        }
+
+        // --- New Click/Tap Handler (Robust Fallback) ---
+        function handleBlockClick(e) {
+            const clickedBlock = e.currentTarget;
+            const blockIndex = parseInt(clickedBlock.dataset.correctIndex);
+            
+            // Only allow click if it's the required block
+            if (blockIndex === nextSlotIndex) {
+                 moveBlockToSlot(clickedBlock);
+            }
+        }
+
+
+        function updateActiveSlot() {
+            // Deactivate drag listeners on all slots (they are added back later)
+            sentenceInputArea.querySelectorAll('.target-slot').forEach(slot => {
+                slot.classList.remove('active', 'pulse-active');
+                slot.addEventListener('drop', handleDrop);
+                slot.addEventListener('dragover', handleDragOver);
+                slot.addEventListener('dragleave', handleDragLeave);
+            });
+
+            // Deactivate ALL scrambled blocks visually and functionally first
+            document.querySelectorAll('#scrambled-words .lego-block').forEach(block => {
+                block.setAttribute('draggable', 'false'); 
+                block.classList.remove('pulse-active'); // Stop any old pulsing
+            });
+
+
+            if (nextSlotIndex < currentWords.length) {
+                const nextSlot = sentenceInputArea.querySelector(`.target-slot[data-slot-index="${nextSlotIndex}"]`);
+                if (nextSlot) {
+                    // Activate the next required slot and make it pulse
+                    nextSlot.classList.add('active', 'pulse-active');
+                    
+                    // Filter and enable ONLY the required block in the scrambled area
+                    const requiredBlock = scrambledWordsDiv.querySelector(`.lego-block[data-correct-index="${nextSlotIndex}"]`);
+                    
+                    if (requiredBlock) {
+                        // Enable the required block for dragging AND make it pulse
+                        requiredBlock.setAttribute('draggable', 'true'); 
+                        requiredBlock.classList.add('pulse-active');
+                    }
+                }
+            } else {
+                 // All slots filled
+                 document.querySelectorAll('.lego-block').forEach(block => block.setAttribute('draggable', 'false'));
+            }
+        }
+        
+        // --- Question Generation ---
+
+        function getBaseVerb(aux, verb) {
+            let baseVerb = verb.toLowerCase();
+            if (aux === 'does') {
+                if (baseVerb.endsWith('es')) baseVerb = baseVerb.slice(0, -2);
+                else if (baseVerb.endsWith('s')) baseVerb = baseVerb.slice(0, -1); 
+            } else if (aux === 'did') {
+                if (baseVerb === 'bought') baseVerb = 'buy';
+                else if (baseVerb === 'went') baseVerb = 'go';
+                else if (baseVerb === 'ate') baseVerb = 'eat';
+                else if (baseVerb.endsWith('ed')) baseVerb = baseVerb.slice(0, -2);
+                else if (baseVerb.endsWith('d')) baseVerb = baseVerb.slice(0, -1); 
+                else if (baseVerb === 'had') baseVerb = 'have';
+            }
+            return baseVerb.charAt(0).toUpperCase() + baseVerb.slice(1);
+        }
+        
+        function tokenizeSentence(item, baseVerb) {
+            let tokens = [];
+            tokens.push(item.aux); // 0. AUXILIARY 
+            tokens.push(item.subj); // 1. SUBJECT
+            tokens.push(baseVerb); // 2. VERB (Infinitivo)
+
+            const restClean = item.rest.replace(/\.$/, '').trim();
+            if (restClean) {
+                tokens = tokens.concat(restClean.split(/\s+/).filter(t => t.length > 0));
+            }
+            tokens.push("?"); // PUNCTUATION
+            return tokens;
+        }
+
+
+        function generatePractice(aux) {
+            const questions = sentenceData[aux];
+            if (!questions || questions.length === 0) return;
+
+            currentQuestionIndex = (currentQuestionIndex + 1) % questions.length;
+            const item = questions[currentQuestionIndex];
+            
+            const baseVerb = getBaseVerb(aux, item.verb);
+            
+            currentWords = tokenizeSentence(item, baseVerb);
+            nextSlotIndex = 0; 
+
+            // 1. Display Affirmative Sentence
+            affSentence.innerHTML = `
+                <div class="affirmative-blocks">
+                    <div class="lego-block subject-block">${item.subj}</div>
+                    <div class="lego-block verb-block">${item.verb}</div>
+                    <div class="lego-block rest-block">${item.rest}</div>
+                </div>
+            `;
+            affSentence.classList.add('bg-affirmative-color');
+            affSentence.classList.remove('bg-gray-700');
+            
+            // 2. Clear areas
+            sentenceInputArea.innerHTML = '';
+            scrambledWordsDiv.innerHTML = '';
+            feedbackDiv.classList.add('hidden');
+            solutionDiv.classList.add('hidden');
+            checkButton.disabled = true;
+            nextButton.disabled = true;
+
+            // 3. Create target slots with labels
+            currentWords.forEach((word, index) => {
+                const slot = document.createElement('div');
+                let role = 'rest';
+                let label = 'RESTO';
+
+                if (index === 0) { role = 'aux'; label = slotRoleMap[0].label; }
+                else if (index === 1) { role = 'subj'; label = slotRoleMap[1].label; }
+                else if (index === 2) { role = 'verb'; label = slotRoleMap[2].label; }
+                else if (index === currentWords.length - 1) { role = 'punct'; label = 'PONTO (?)'; }
+
+
+                slot.className = 'target-slot text-sm flex-grow'; 
+                slot.dataset.slotIndex = index;
+                slot.dataset.role = role;
+                
+                const labelElement = document.createElement('span');
+                labelElement.className = 'slot-label';
+                labelElement.textContent = label;
+                
+                slot.appendChild(labelElement);
+                sentenceInputArea.appendChild(slot);
+            });
+
+            // 4. Create scrambled word blocks
+            const blocksToShuffle = currentWords.map((word, index) => ({ word, correctIndex: index }));
+            blocksToShuffle.sort(() => Math.random() - 0.5);
+
+            blocksToShuffle.forEach((item) => {
+                const block = document.createElement('div');
+                let className = slotRoleMap[3].className; 
+                
+                if (item.correctIndex === 0) className = slotRoleMap[0].className;
+                else if (item.correctIndex === 1) className = slotRoleMap[1].className;
+                else if (item.correctIndex === 2) className = slotRoleMap[2].className;
+
+                block.className = `lego-block ${className}`;
+                block.textContent = item.word;
+                block.dataset.correctIndex = item.correctIndex; 
+                block.setAttribute('draggable', 'false'); // Starts disabled
+                
+                block.addEventListener('dragstart', handleDragStart);
+                block.addEventListener('dragend', handleDragEnd);
+                block.addEventListener('click', handleBlockClick); // NEW CLICK HANDLER
+                
+                scrambledWordsDiv.appendChild(block);
+            });
+            
+            // Set initial active slot (first one)
+            updateActiveSlot();
+
+            practiceTargetArea.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        }
+
+        // --- Verification and Feedback ---
+
+        function checkAnswer() {
+            let userAnswerWords = [];
+            sentenceInputArea.querySelectorAll('.target-slot').forEach(slot => {
+                const block = slot.querySelector('.lego-block');
+                if (block) {
+                    userAnswerWords.push(block.textContent.trim());
+                }
+            });
+
+            const userAnswer = userAnswerWords.join(' ').replace(/\s+\?$/, '?').trim();
+            const correctSentence = currentWords.join(' ').replace(/\s+\?$/, '?').trim();
+            
+            if (userAnswer === correctSentence) {
+                feedbackDiv.textContent = `🎉 EXCELENTE! A sequência (Auxiliar -> Sujeito -> Verbo no Infinitivo -> Resto?) está perfeita!`;
+                feedbackDiv.className = 'feedback success';
+                nextButton.disabled = false;
+                checkButton.disabled = true;
+            } else {
+                feedbackDiv.textContent = `❌ OPS! A ordem final está incorreta. Reveja a FÓRMULA DE OURO.`;
+                feedbackDiv.className = 'feedback error';
+                nextButton.disabled = true;
+                
+                solutionDiv.classList.remove('hidden');
+                solutionText.textContent = correctSentence;
+            }
+            feedbackDiv.classList.remove('hidden');
+        }
+        
+        // --- Initialization Function ---
+        const initApp = () => {
+            document.querySelectorAll('button[data-aux]').forEach(button => {
+                button.addEventListener('click', (e) => {
+                    const aux = e.currentTarget.dataset.aux; 
+                    
+                    document.querySelectorAll('button[data-aux]').forEach(btn => {
+                        btn.classList.remove('bg-present-color', 'bg-past-color', 'text-white');
+                        btn.classList.add('bg-gray-700');
+                    });
+                    
+                    e.currentTarget.classList.remove('bg-gray-700');
+                    e.currentTarget.classList.add('text-white');
+                    if (aux === 'did') {
+                        e.currentTarget.classList.add('bg-past-color');
+                    } else {
+                        e.currentTarget.classList.add('bg-present-color');
+                    }
+
+                    if (aux) {
+                        if (currentAuxiliary !== aux) {
+                            currentQuestionIndex = -1;
+                            currentAuxiliary = aux;
+                        }
+                        
+                        generatePractice(aux);
+                    }
+                });
+            });
+
+            checkButton.addEventListener('click', checkAnswer);
+            
+            nextButton.addEventListener('click', () => {
+                if (currentAuxiliary) {
+                    generatePractice(currentAuxiliary);
+                }
+            });
+        };
+
+        window.onload = () => initializeFirebase(initApp);
+
+    </script>
+</body>
+</html>
